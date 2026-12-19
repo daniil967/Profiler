@@ -14,4 +14,11 @@ test('MVP contains pilot safety boundaries and admin basics', () => {
   assert.match(source, /Password resets are handled by Supabase Auth/);
   assert.match(source, /admin-stats/);
 });
+test('MVP follows the revised screen contract and mobile interaction design', () => {
+  assert.match(source, /function radarChart\(scores\)/);
+  assert.match(source, /Would you like to repeat this practice/);
+  assert.match(source, /function journeyIntro\(\)/);
+  assert.match(source, /class="feeling-choice/);
+  assert.match(source, /class="time-card/);
+});
 
