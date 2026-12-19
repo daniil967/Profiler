@@ -1,0 +1,8 @@
+/* Employee screens remain phone-shaped on larger preview screens. */
+@media (min-width: 601px) {
+  .app-shell:not(:has(.admin-page)) .topbar { max-width: 430px; }
+  .app-shell:not(:has(.admin-page)) .hero,
+  .app-shell:not(:has(.admin-page)) .narrow,
+  .app-shell:not(:has(.admin-page)) .home { max-width: 430px; }
+}
+
