@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+
+const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+const ux=await readFile(new URL('../journey-ux.js',import.meta.url),'utf8');
+function setup(){const root={innerHTML:''};const context=vm.createContext({window:{scrollTo(){}},localStorage:{getItem(){return null},setItem(){}},document:{querySelector(s){return s==='#app'?root:null},addEventListener(){}},console});vm.runInContext(app+'\n'+ux,context);return {root,run:code=>vm.runInContext(code,context)};}
+test('rating is an arc with deliberate selection, and previous value is retained',()=>{const {root,run}=setup();run("state.screen='assessment';render()");assert.match(root.innerHTML,/data-rating-dial/);assert.match(root.innerHTML,/data-action="next" disabled/);assert.equal(run('state.answers[0]'),undefined);run("updateRating(7);render()");assert.match(root.innerHTML,/aria-valuenow="7"/);assert.doesNotMatch(root.innerHTML,/data-action="next" disabled/);run('updateRating(99)');assert.equal(run('state.answers[0]'),10);});
+test('reflection only shows one group, previous choices persist, and finish reaches sapling',()=>{const {root,run}=setup();run("state.screen='reflection';state.focus=['workload','joy'];render()");assert.match(root.innerHTML,/Too many tasks/);assert.doesNotMatch(root.innerHTML,/A proper lunch break/);run("state.reflections.drains=['Too many tasks'];moveReflection(1)");assert.match(root.innerHTML,/A proper lunch break/);assert.doesNotMatch(root.innerHTML,/Too many tasks/);run('moveReflection(0)');assert.match(root.innerHTML,/reflection-option selected/);run('moveReflection(2)');assert.match(root.innerHTML,/reflection-notes/);run('finishReflection()');assert.match(root.innerHTML,/Meet your personal sapling/);});
+test('tree stages advance from practice count only and never depend on assessment score',()=>{const {run}=setup();assert.equal(run('[0,1,4,5,14,15,50].map(growthStage).join()'),'0,1,1,2,2,3,3');run("state.sessions=Array.from({length:5},()=>({}));state.answers={0:1};");assert.match(run('tree()'),/Blooming/);assert.match(run('tree()'),/10 practices until flourishing/);});
