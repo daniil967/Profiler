@@ -5,4 +5,3 @@
   .app-shell:not(:has(.admin-page)) .narrow,
   .app-shell:not(:has(.admin-page)) .home { max-width: 430px; }
 }
-

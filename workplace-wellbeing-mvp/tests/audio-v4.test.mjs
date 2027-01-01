@@ -18,7 +18,8 @@ test('audio playback is synchronized, pause does not complete, end completes exa
 });
 test('all three AAC assets have fast-start metadata and correct container duration',async()=>{
  for(const [n,seconds] of [[3,220.9067],[6,393.024],[15,870.818]]){
-  const b=await readFile(new URL('../dist/audio/mindful-eating-'+n+'.m4a',import.meta.url));const rootSize=b.readUInt32BE(0);assert.equal(b.toString('ascii',rootSize+4,rootSize+8),'moov');
+  const b=await readFile(new URL('../dist/client/audio/mindful-eating-'+n+'.m4a',import.meta.url));const rootSize=b.readUInt32BE(0);assert.equal(b.toString('ascii',rootSize+4,rootSize+8),'moov');
   const start=b.indexOf(Buffer.from('mvhd'))+4;const v=b[start];const off=v?20:12;const scale=b.readUInt32BE(start+off);const duration=v?Number(b.readBigUInt64BE(start+off+4)):b.readUInt32BE(start+off+4);assert.ok(Math.abs(duration/scale-seconds)<0.01);
  }
 });
+
