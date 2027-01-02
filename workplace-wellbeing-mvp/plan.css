@@ -18,3 +18,11 @@
 .plan8 details{margin:14px 0}
 .plan8 summary{cursor:pointer;font-weight:600}
 @media(max-width:340px){.vote8{grid-template-columns:1fr;gap:0}}
+.prompt9 a.primary{display:block;text-align:center;padding:15px;border-radius:24px;background:var(--forest);color:white;text-decoration:none;margin-top:14px}
+.prompt9 button{width:100%;margin-top:14px}
+.prompt9 label,.prompt9 summary{display:block;font-weight:600;margin-top:12px}
+.prompt9 summary{display:list-item;cursor:pointer}
+.prompt9 #prompt8{margin:10px 0 0}
+.prompt9 #prompt8 textarea{min-height:40dvh}
+.journey-intro .lead:empty{display:none}
+.wait9{display:block;width:110px;height:110px;object-fit:contain;border-radius:50%;margin:30px auto 0}

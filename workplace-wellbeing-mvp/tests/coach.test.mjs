@@ -23,10 +23,13 @@ test('week is server-controlled, idempotent and only current cue returned',async
  assert.deepEqual(Object.keys(next).sort(),['cue','started','week']);
 });
 test('prompt is admin-only, all variables required and concurrent edits protected',async()=>{
- const {call,env}=backend();assert.equal((await call('prompt',{})).status,403);
+ const {call,env}=backend();assert.equal((await call('prompt',{})).status,401);
  assert.equal((await call('prompt',{},{origin:'https://other.test'})).status,403);
- const key='test-only',hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))).toString('hex');
- const post=d=>coach(new Request(origin+'/api/coach/prompt',{method:'POST',headers:{origin,'content-type':'application/json','x-pilot-key':key},body:JSON.stringify(d)}),env,content,hash);
+ env.PILOT_ADMIN_EMAIL='owner@example.test';
+ const headers={'oai-authenticated-user-id':'site-id','oai-authenticated-user-email':'owner@example.test'};
+ assert.equal((await call('prompt',{}, {'x-pilot-key':'test-only'})).status,401);
+ assert.equal((await call('prompt',{}, {...headers,'oai-authenticated-user-email':'visitor@example.test'})).status,403);
+ const post=d=>call('prompt',d,headers);
  assert.equal((await post({prompt:'missing variables',revision:0})).status,400);
  assert.equal((await post({prompt:baseline+' Concise.',revision:0})).status,200);
  assert.equal((await post({prompt:baseline,revision:0})).status,409);
@@ -53,10 +56,10 @@ test('published scripts: final reflection, correction, restart, approval, first 
  const click=act=>events.at(-1)({target:{closest:()=>({dataset:{plan:act}})}});
  const settle=()=>new Promise(r=>setImmediate(r));
  const start=()=>run("state.answers=[1,2,4,7,null,7,4,7,1,10];state.assessment={...state.answers};state.focus=['workload','joy'];state.reflectionStep=2;setScreen('reflection');finishReflection()");
- start();await settle();assert.match(root.innerHTML,/Does this sound/);assert.doesNotMatch(root.innerHTML,/Start my first/);
+ start();await settle();assert.match(root.innerHTML,/Does this sound/);assert.doesNotMatch(root.innerHTML,/AI is offline/);assert.doesNotMatch(root.innerHTML,/Start my first/);
  run("state.draft8='No late meetings'");click('again');await settle();assert.match(root.innerHTML,/No late meetings/);
  run("state.draft8='More time outside'");click('restart');assert.equal(run('state.questionIndex'),0);assert.equal(run('state.corrections.length'),2);
- start();await settle();click('agree');for(let n=0;n<100&&run('loading8');n++)await new Promise(r=>setTimeout(r,2));assert.match(root.innerHTML,/Start my first/);assert.match(root.innerHTML,/Week 1 of 6/);
+ start();await settle();click('agree');for(let n=0;n<100&&run('loading8');n++)await new Promise(r=>setTimeout(r,2));assert.match(root.innerHTML,/Start my first/);assert.doesNotMatch(root.innerHTML,/growth5|Your seed grows/);assert.match(root.innerHTML,/Week 1 of 6/);
  run("setScreen('progress')");assert.match(root.innerHTML,/natural pause/);assert.doesNotMatch(root.innerHTML,/physical sensation/);
  run("setScreen('home')");assert.match(root.innerHTML,/natural pause/);
 });

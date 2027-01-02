@@ -1,6 +1,6 @@
 // Recovery review. Only the accepted plan can supply a weekly suggestion.
-const api8=async(route,data,key)=>{
- const r=await fetch('/api/coach/'+route,{method:data?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json',...(key?{'x-pilot-key':key}:{})},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(22000)});
+const api8=async(route,data)=>{
+ const r=await fetch('/api/coach/'+route,{method:data?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(22000)});
  if(!r.ok)throw Error(String(r.status));return r.json();
 };
 const context8=()=>{
@@ -48,7 +48,13 @@ async function generate8(){
  const id=++request8,d=context8();let result,ai=false;
  try{
   const status=await api8('status');
-  if(status.enabled){result=await api8('generate',d);ai=true}
+  if(status.enabled){
+   const timer=setTimeout(()=>{
+    if(id!==request8||state.screen!=='review'||state.reviewMode!=='loading')return;
+    document.querySelector('.plan8 progress')?.insertAdjacentHTML('beforebegin','<img class="wait9" src="stage-0.png" alt="">');
+   },1200);
+   try{result=await api8('generate',d);ai=true}finally{clearTimeout(timer)}
+  }
  }catch{}
  if(id!==request8||state.screen!=='review')return;
  state.plan=result||localPlan8(d);state.planAI=ai;state.reviewMode='read';setScreen('review');
@@ -91,7 +97,7 @@ function reviewPage(){
  return shell(top+`<h1>Does this sound like you?</h1><p class="summary8">${esc(p.summary)}</p>
  ${row(p.first,0)}${row(p.second,1)}
  <div class="support8"><strong>Where your team can help</strong><p>${esc(p.support)}</p></div>
- ${p&&state.planAI?'':'<p class="hint8">Based on your selections. AI is offline, so corrections are quoted and habits come from the practice library.</p>'}
+
  ${state.corrections?.length?'<details><summary>Saved feedback ('+state.corrections.length+')</summary>'+state.corrections.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':''}
  <p id="status8" role="status"></p><div class="vote8">${b8('Yes, I agree','agree')}${b8('Not quite','edit','secondary')}</div>${b8('Review my answers','back','text')}</section>`);
 }
@@ -99,12 +105,12 @@ const originalRender8=render,progress8=progress,home8=showHome,intro8=journeyInt
 journeyWeek=(at=Date.now())=>state.planApproved&&state.currentWeek?state.currentWeek.week:week8(at);
 reflection=()=>reflect8().replace('Private to you. You can skip any question.','You can skip any question.').replace('<p class="reflection-private">',reflectionStepIndex()===2?'<p class="hint8">When AI is enabled, your answers and corrections go to OpenAI to prepare your plan. Leave out identifying details.</p><p class="reflection-private">':'<p class="reflection-private">');
 showHome=()=>home8().replace(tree(),tree()+weekCard());
-journeyIntro=()=>intro8().replace('<div class="focus-pills">',weekCard()+'<div class="focus-pills">');
+journeyIntro=()=>intro8().replace(tree(),'').replace('<p class="lead">Your seed grows as you make time for practice across the weeks.</p>','').replace('<p class="eyebrow">Your journey begins</p>','').replace('<div class="focus-pills">',weekCard()+'<div class="focus-pills">');
 progress=()=>progress8().replace('<div class="journey-timeline">','<div class="journey-timeline">'+(state.planApproved?weekCard():b8('Create my recovery plan','existing','secondary'))).replace(/<h2>[^<]+<\/h2>(?=<div class="theme-row)/,state.planApproved?'':'$&');
-admin=()=>admin8().replace('<h2>Audio library</h2>','<div id="prompt8"></div><h2>Audio library</h2>');
+admin=()=>admin8().replace('<h1>People and progress</h1>', '<h1>Pilot admin</h1><section class="card prompt9"><h2>Recovery plan prompt</h2><div id="prompt8"><p role="status">Loading coaching instructions…</p></div></section>');
 render=function(){
  if(state.screen==='review'){document.querySelector('#app').innerHTML=reviewPage();return}
- originalRender8();
+ originalRender8();if(state.screen==='admin')loadPrompt9();
 };
 function retain8(){
  const note=state.draft8?.trim();
@@ -128,23 +134,33 @@ document.addEventListener('click',e=>{
   setScreen('assessment');
  }
 });
-function lockPrompt(){const box=document.querySelector('#prompt8');if(box){delete box.dataset.ticket;box.replaceChildren()}}
-async function unlockPrompt(key){
- const box=document.querySelector('#prompt8');if(!box)return;const ticket=box.dataset.ticket=crypto.randomUUID();
- try{
-  const config=await api8('prompt',{},key);
-  if(!box.isConnected||box.dataset.ticket!==ticket)return;
-  box.innerHTML='<h2>Recovery plan prompt</h2><p class="hint8">'+(config.enabled?'AI enabled':'Rules-based mode. Configure OPENAI_API_KEY to enable AI.')+'</p><label for="template8">Coaching instructions</label><textarea id="template8" maxlength="6000"></textarea><p class="hint8">Keep all variables. The server supplies their values separately as data. '+config.vars.map(x=>'{{'+x+'}}').join(' ')+'</p><button class="secondary">Save prompt</button><p role="status"></p>';
-  const field=box.querySelector('textarea'),msg=box.querySelector('[role=status]');field.value=config.prompt;
-  box.querySelector('button').onclick=async()=>{
-   try{const next=await api8('prompt',{prompt:field.value,revision:config.revision},key);config.revision=next.revision;msg.textContent='Saved · Version '+next.revision}
-   catch(err){msg.textContent=err.message==='409'?'Prompt changed. Reopen the editor.':'Unable to save. Check the variables and try again.'}
-  };
- }catch{box.textContent='Prompt unavailable. Unlock again to retry.'}
-}
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'&&state.planApproved&&state.currentWeek&&Date.now()-state.currentWeek.started>=state.currentWeek.week*604800000&&state.currentWeek.week<6)unlock8();
 });
 if(state.screen==='review'&&(!state.plan||state.reviewMode==='loading'))reviewPlan();
 else {render();if(state.planApproved)unlock8()}
 
+async function loadPrompt9(){
+ const box=document.querySelector('#prompt8');if(!box)return;
+ try{
+  const config=await api8('prompt',{});
+  if(!box.isConnected)return;
+  box.innerHTML='<p class="hint8">'+(config.enabled?'AI generation enabled':'AI generation is off. Saved edits apply when OpenAI is connected.')+'</p><label for="template8">Coaching instructions</label><textarea id="template8" maxlength="6000"></textarea><details><summary>Required variables</summary><p class="hint8"></p></details><button class="primary">Save prompt</button><p role="status"></p>';
+  const field=box.querySelector('textarea'),msg=box.querySelector('[role=status]'),saveButton=box.querySelector('button');
+  field.value=config.prompt;
+  const vars=config.vars.map(k=>'{{'+k+'}}');
+  box.querySelector('details p').textContent=vars.join('  ');
+  saveButton.disabled=true;
+  field.oninput=()=>{const missing=vars.filter(x=>!field.value.includes(x));msg.textContent=missing.length?'Restore '+missing.join(', '):'';saveButton.disabled=!!missing.length||field.value===config.prompt};
+  saveButton.onclick=async()=>{
+   field.readOnly=true;saveButton.disabled=true;msg.textContent='Saving…';
+   try{const next=await api8('prompt',{prompt:field.value,revision:config.revision});Object.assign(config,next);msg.textContent='Saved · Version '+next.revision}
+   catch(err){msg.textContent=err.message==='409'?'The prompt changed. Reopen Admin before saving.':'Could not save. Please try again.';saveButton.disabled=false}
+   finally{field.readOnly=false}
+  };
+ }catch(err){
+  if(err.message==='401'||err.message==='403'){
+   box.innerHTML='<p>Review and edit the instructions used to turn onboarding answers into a recovery plan.</p>'+(err.message==='403'?'<p>This account does not have pilot admin access.</p><a target="_top" href="/signout-with-chatgpt?return_to=%2F%3Fadmin">Switch account</a>':'<a class="primary" target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fadmin">Sign in with ChatGPT</a>');
+  }else{box.innerHTML='<button class="secondary">Retry loading prompt</button>';box.querySelector('button').onclick=loadPrompt9}
+ }
+}

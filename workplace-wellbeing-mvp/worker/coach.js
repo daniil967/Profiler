@@ -52,7 +52,7 @@ export async function generate(data,prompt,key,request=fetch){
  if(![plan.summary,plan.first.action,plan.second.action,plan.support].every(v=>word(v,460)&&v.trim()&&!/(https?:|www\.|<|diagnos|medication|prescri)/i.test(v))||![plan.first,plan.second].every(h=>h.practice===''||data.library.some(p=>p.id===h.practice)))throw Error();
  return plan;
 }
-export async function coach(req,env,content,adminHash){
+export async function coach(req,env,content,access=403){
  const url=new URL(req.url),route=url.pathname.slice(11),db=env.DB,enabled=!!env.OPENAI_API_KEY;
  if(route==='status'&&req.method==='GET')return json({enabled});
  if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return json({},403);
@@ -61,7 +61,7 @@ export async function coach(req,env,content,adminHash){
  const d=JSON.parse(raw);if(!d||typeof d!=='object')return json({},400);
  const ip=req.headers.get('cf-connecting-ip')||'pilot';
  if(route==='prompt'){
-  if(await digest(req.headers.get('x-pilot-key')||'')!==adminHash)return json({},403);
+  if(access!==200)return json({},access);
   if(d.prompt!==undefined){
    if(!word(d.prompt,6000)||!vars.every(k=>d.prompt.includes('{{'+k+'}}'))||!Number.isInteger(d.revision))return json({},400);
    const row=await db.prepare('INSERT INTO coach_config VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET prompt=excluded.prompt,revision=revision+1 WHERE revision=? RETURNING revision').bind(d.prompt,d.revision).first();
