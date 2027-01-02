@@ -1,0 +1,20 @@
+.plan8,.week8,#prompt8{overflow-wrap:anywhere}
+.plan8 h1{font-size:clamp(1.75rem,7vw,2.3rem);margin:8px 0 14px}
+.plan8 p,.week8 p{line-height:1.45;margin:6px 0}
+.plan8 .summary8{font-size:1.04rem;margin-bottom:20px}
+.habit8,.week8{padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:18px;margin:10px 0}
+.habit8 h2{font-size:1.28rem;margin:0 0 6px}
+.habit8 small,.hint8,.plan8 .hint8{font-size:.875rem;line-height:1.45;color:#53665d}
+.support8{margin:16px 0}
+.week8{background:#e9f2e8;margin:18px 0;text-align:left}
+.week8 strong{display:block;line-height:1.5;font-size:1rem}
+.plan8 textarea,#prompt8 textarea{box-sizing:border-box;width:100%;min-height:145px;padding:14px;margin:10px 0;font:inherit;font-size:1rem;line-height:1.45;border:1px solid #94aa9d;border-radius:14px;background:white;resize:vertical}
+#prompt8 textarea{min-height:320px}
+#prompt8:not(:empty){margin:24px 0}
+.plan8 button,.journey-timeline button{width:100%;margin:5px 0;min-height:48px}
+.vote8{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.vote8 button{padding-inline:6px}
+.plan8 progress{display:block;width:100%;accent-color:var(--forest);margin:32px auto}
+.plan8 details{margin:14px 0}
+.plan8 summary{cursor:pointer;font-weight:600}
+@media(max-width:340px){.vote8{grid-template-columns:1fr;gap:0}}
