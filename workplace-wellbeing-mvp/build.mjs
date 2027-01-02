@@ -8,3 +8,4 @@ const content=Function(constants+';return {areas,keys:questions.map(q=>q[0]),que
 fs.writeFileSync('worker/content.js','export default '+JSON.stringify(content,null,2)+';\n');
 fs.writeFileSync('dist/server/index.js',read('worker/coach.js').replaceAll('export ','')+'\nconst content='+JSON.stringify(content)+';\n'+read('worker/index.js').replace(/^import .*$/gm,''));
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
+fs.cpSync('drizzle','dist/.openai/drizzle',{recursive:true});
