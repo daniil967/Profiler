@@ -45,9 +45,38 @@ const reflectionSteps=[
   {key:'improvement',title:'What would make your working day better?',hint:'Choose what would make the biggest difference for you.'}
 ];
 function reflectionStepIndex(){return Math.max(0,Math.min(2,Number(state.reflectionStep)||0));}
+function otherReflection(key){
+ const value=state.reflections.custom?.[key]??(key==='improvement'?state.reflections.notes:'')??'';
+ const filled=!!value.trim();
+ return `<details class="other-entry" ${filled?'open':''}>
+ <summary>Other (optional)<span class="option-check" aria-hidden="true"></span></summary>
+ <textarea data-custom-reflection="${key}" maxlength="1000" aria-label="Other response" placeholder="A few words are enough.">${esc(value)}</textarea></details>`;
+}
+document.addEventListener('click',e=>{
+ const summary=e.target.closest('.other-entry summary');
+ if(!summary)return;
+ e.preventDefault();
+ const box=summary.parentElement;
+ box.open=!box.open;
+ if(box.open){
+  const field=box.querySelector('textarea');
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }
+});
+document.addEventListener('input',e=>{
+ const key=e.target.dataset.customReflection;
+ if(!reflectionSteps.some(step=>step.key===key))return;
+ const value=clean(e.target.value.replace(/\r?\n/g,' '),1000);
+ state.reflections.custom={...state.reflections.custom,[key]:value};
+ if(key==='improvement')state.reflections.notes=value;
+ state.reflections[key]=state.reflections[key].filter(t=>t!=='Other');
+ if(value.trim())state.reflections[key].push('Other');
+ save();
+});
 reflection=function(){
   const i=reflectionStepIndex();const step=reflectionSteps[i];const selected=state.reflections[step.key];
-  return shell(`<section class="narrow reflection-v2"><div class="step-meta"><span>Personal reflection · Optional</span><span>${i+1} of 3</span></div><nav class="reflection-steps" aria-label="Reflection steps">${reflectionSteps.map((s,n)=>`<button type="button" data-ref-step="${n}" aria-label="Step ${n+1}: ${s.title}" ${n===i?'aria-current="step"':''} class="${n===i?'active':n<i?'visited':''}"></button>`).join('')}</nav><div class="reflection-content"><h1 tabindex="-1" id="reflection-heading">${step.title}</h1><p class="lead">${step.hint} Select as many as you like.</p><div class="reflection-options" aria-label="${step.title}">${tagGroups[step.key].map(t=>`<button type="button" class="reflection-option ${selected.includes(t)?'selected':''}" data-tag="${step.key}|${esc(t)}" aria-pressed="${selected.includes(t)}"><span>${esc(t)}</span><span class="option-check" aria-hidden="true">${selected.includes(t)?'✓':'+'}</span></button>`).join('')}</div>${i===2?`<details class="notes-disclosure" ${state.reflections.notes?'open':''}><summary>Add something else (optional)</summary><textarea id="reflection-notes" maxlength="1000" aria-label="Additional reflection" placeholder="A few words are enough.">${esc(state.reflections.notes)}</textarea></details>`:''}<p class="reflection-private">Private to you. You can skip any question.</p></div><div class="guided-footer"><div class="nav-row">${button('Back','reflection-back','secondary')}${button(i===2?'Begin my journey':'Continue','reflection-next')}</div><button class="text skip-reflection" data-action="reflection-skip">Skip this question</button></div></section>`);
+  return shell(`<section class="narrow reflection-v2"><div class="step-meta"><span>Personal reflection · Optional</span><span>${i+1} of 3</span></div><nav class="reflection-steps" aria-label="Reflection steps">${reflectionSteps.map((s,n)=>`<button type="button" data-ref-step="${n}" aria-label="Step ${n+1}: ${s.title}" ${n===i?'aria-current="step"':''} class="${n===i?'active':n<i?'visited':''}"></button>`).join('')}</nav><div class="reflection-content"><h1 tabindex="-1" id="reflection-heading">${step.title}</h1><p class="lead">${step.hint} Select as many as you like.</p><div class="reflection-options" aria-label="${step.title}">${tagGroups[step.key].map(t=>`<button type="button" class="reflection-option ${selected.includes(t)?'selected':''}" data-tag="${step.key}|${esc(t)}" aria-pressed="${selected.includes(t)}"><span>${esc(t)}</span><span class="option-check" aria-hidden="true"></span></button>`).join('')}</div>${otherReflection(step.key)}<p class="reflection-private">Private to you. You can skip any question.</p></div><div class="guided-footer"><div class="nav-row">${button('Back','reflection-back','secondary')}${button(i===2?'Begin my journey':'Continue','reflection-next')}</div><button class="text skip-reflection" data-action="reflection-skip">Skip this question</button></div></section>`);
 };
 function moveReflection(index){state.reflectionStep=index;save();render();window.scrollTo(0,0);document.querySelector('#reflection-heading')?.focus({preventScroll:true});}
 function finishReflection(){state.journeyStarted=false;setScreen('begin-journey');}
@@ -55,7 +84,7 @@ document.addEventListener('input',e=>{if(e.target.id==='reflection-notes'){state
 document.addEventListener('click',e=>{
   const adjust=e.target.closest('[data-rating-adjust]');if(adjust){updateRating((state.answers[state.questionIndex]||5)+Number(adjust.dataset.ratingAdjust));return;}
   const step=e.target.closest('[data-ref-step]');if(step){moveReflection(Number(step.dataset.refStep));return;}
-  const tag=e.target.closest('.reflection-option[data-tag]');if(tag){e.stopImmediatePropagation();const [key,value]=tag.dataset.tag.split('|');const values=state.reflections[key];const selected=!values.includes(value);state.reflections[key]=selected?[...values,value]:values.filter(x=>x!==value);save();tag.setAttribute('aria-pressed',String(selected));tag.classList.toggle('selected',selected);tag.querySelector('.option-check').textContent=selected?'✓':'+';return;}
+  const tag=e.target.closest('.reflection-option[data-tag]');if(tag){e.stopImmediatePropagation();const [key,value]=tag.dataset.tag.split('|');const values=state.reflections[key];const selected=!values.includes(value);state.reflections[key]=selected?[...values,value]:values.filter(x=>x!==value);save();tag.setAttribute('aria-pressed',String(selected));tag.classList.toggle('selected',selected);return;}
   const a=e.target.closest('[data-action]')?.dataset.action;
   if(a==='reflection'){state.reflectionStep=0;save();return;}
   if(a==='rating-back'){e.stopImmediatePropagation();setScreen('auth');return;}

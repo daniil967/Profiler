@@ -21,3 +21,24 @@ button{touch-action:manipulation;line-height:1.3;min-width:0}button:focus-visibl
 @media(max-width:355px){.reflection-options{grid-template-columns:1fr}.options5 button{font-size:15px}.rating-value strong{font-size:46px}.rating-value span{font-size:12px}.pilot-nav{padding-inline:4px}.library-item{flex-wrap:wrap}.feedback-screen .answers button{font-size:15px}}
 @media(min-width:700px){.app-shell .topbar{height:80px}.app-shell .survey5,.app-shell .reflection-v2{min-height:min(760px,calc(100svh - 80px))}.app-shell .hero{padding-top:5vh}}
 @media(prefers-reduced-motion:no-preference){.app-shell>section:has(.pilot-nav){animation:none}}
+
+/* One geometry for every selection indicator, independent of font metrics. */
+.area-option{grid-template-columns:10px minmax(0,1fr) 22px}
+.area-option>b,.option-check{width:22px;height:22px;flex:0 0 22px;box-sizing:border-box;position:relative;font-size:0;align-self:center}
+.area-option.selected>b:after,.option-check:after{
+ content:"";position:absolute;inset:2px;width:auto;height:auto;transform:none;border:none;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8h10M8 3v10' fill='none' stroke='%23455f56' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.area-option.selected>b:after,.selected .option-check:after{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3.3 3.3L13 4.7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+}
+.other-entry{background:white;border:1px solid var(--line);border-radius:14px;margin-top:8px}
+.other-entry summary{display:flex;align-items:center;justify-content:space-between;list-style:none;min-height:52px;padding:0 10px;cursor:pointer;font-size:1rem}
+.other-entry summary::-webkit-details-marker{display:none}
+.other-entry[open]{border-color:var(--forest)}
+.other-entry[open] .option-check:after{inset:9px 4px;background:var(--forest)}
+.other-entry textarea{display:block;margin:0 10px 10px;width:calc(100% - 20px);min-height:96px;font:inherit;font-size:1rem;padding:12px;border:1px solid var(--line);border-radius:10px;resize:vertical}
+.other-entry textarea:focus{outline:2px solid var(--forest)}
+@media(prefers-reduced-motion:no-preference){.other-entry[open] textarea{animation:field-in .18s ease-out}@keyframes field-in{from{opacity:0;transform:translateY(-5px)}}}
+.practice-screen .practice-actions{grid-template-columns:1fr;gap:4px}
+.practice-actions .text{min-height:46px}

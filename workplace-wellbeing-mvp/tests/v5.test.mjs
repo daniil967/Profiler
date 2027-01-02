@@ -29,3 +29,22 @@ test('shared play ledger deduplicates resumes and rejects unauthorised reads',as
  for(const finished of [false,false,true,false])assert.equal((await worker.fetch(new Request(url,{method:'POST',headers:{origin:'https://example.test','content-type':'application/json'},body:JSON.stringify({track:'body-5',origin:'library',id:'practice-1234567890123-abcdefg',finished})}),env)).status,200);
  assert.equal(db.prepare('SELECT count(*) as n FROM audio_plays WHERE finished=1').get().n,1);
 });
+test('only one Other field per step, including restored notes',()=>{
+ const {run,root}=setup();
+ run("state.screen='reflection';state.reflections.custom={drains:'One & two'};render()");
+ for(let i=0;i<3;i++){
+  run('moveReflection('+i+')');
+  assert.equal(root.innerHTML.match(/<textarea/g)?.length,1);
+  assert.doesNotMatch(root.innerHTML,/data-tag="[^"]+\|Other"/);
+  if(!i)assert.match(root.innerHTML,/One &amp; two/);
+ }
+});
+test('exit goes home without progress and completion opens feedback',()=>{
+ const {run}=setup();
+ run("pickPractice(recommend('good',2));finishPractice('stopped')");
+ assert.equal(run('state.screen'),'home');
+ assert.equal(run('completedSessions().length'),0);
+ run("pickPractice(recommend('good',2));finishPractice('completed')");
+ assert.equal(run('state.screen'),'feedback');
+ assert.equal(run('completedSessions().length'),1);
+});
